@@ -1,0 +1,34 @@
+name: Package and acceptance tests
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build source and wheel distributions
+        run: |
+          python -m pip install build
+          python -m build
+      - name: List generated artifacts
+        run: ls -lh dist/
+      - name: Install wheel in clean virtual environment
+        run: |
+          python -m venv .venv-clean
+          .venv-clean/bin/python -m pip install --no-deps dist/*.whl
+      - name: Run installed package outside checkout
+        run: |
+          cd /tmp
+          "$GITHUB_WORKSPACE/.venv-clean/bin/movie-booking"
+      - name: Run automated acceptance and unit tests
+        run: |
+          python -m pip install pytest
+          python -m pip install -e .
+          python -m pytest -v
